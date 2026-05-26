@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>什么是 Agent｜20 秒 HyperFrames 动画</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #07111f;
+        color: #eef6ff;
+        font-family: "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      }
+
+      body {
+        position: relative;
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #07111f;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background-color: #07111f;
+      }
+
+      .scene:not(#scene1) {
+        opacity: 0;
+      }
+
+      #scene1 { z-index: 1; }
+      #scene2 { z-index: 2; }
+      #scene3 { z-index: 3; }
+      #scene4 { z-index: 4; }
+      #scene5 { z-index: 5; }
+
+      .scene-inner {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        transform-origin: 50% 50%;
+      }
+
+      .bg-grid {
+        position: absolute;
+        inset: -2px;
+        opacity: 0.18;
+        background-image:
+          linear-gradient(rgba(105, 196, 255, 0.18) 1px, rgba(7, 17, 31, 0) 1px),
+          linear-gradient(90deg, rgba(105, 196, 255, 0.18) 1px, rgba(7, 17, 31, 0) 1px);
+        background-size: 72px 72px;
+        mask-image: radial-gradient(circle at 55% 45%, #07111f 0%, rgba(7, 17, 31, 0.72) 45%, rgba(7, 17, 31, 0) 80%);
+      }
+
+      .grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.12;
+        pointer-events: none;
+        background-image:
+          radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.20) 0 1px, rgba(255, 255, 255, 0) 1px),
+          radial-gradient(circle at 78% 66%, rgba(255, 255, 255, 0.16) 0 1px, rgba(255, 255, 255, 0) 1px);
+        background-size: 17px 19px, 23px 29px;
+        mix-blend-mode: screen;
+      }
+
+      .glow {
+        position: absolute;
+        border-radius: 999px;
+        filter: blur(12px);
+        pointer-events: none;
+      }
+
+      .glow-cyan {
+        width: 780px;
+        height: 780px;
+        left: -220px;
+        top: -170px;
+        background: radial-gradient(circle, rgba(75, 214, 255, 0.28), rgba(75, 214, 255, 0));
+      }
+
+      .glow-gold {
+        width: 620px;
+        height: 620px;
+        right: -160px;
+        bottom: -170px;
+        background: radial-gradient(circle, rgba(255, 183, 77, 0.22), rgba(255, 183, 77, 0));
+      }
+
+      .ghost-word {
+        position: absolute;
+        font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+        font-size: 210px;
+        line-height: 0.9;
+        letter-spacing: -0.06em;
+        font-weight: 800;
+        color: rgba(238, 246, 255, 0.06);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      .top-meta {
+        position: absolute;
+        top: 52px;
+        left: 78px;
+        right: 78px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 10;
+        font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+        color: rgba(214, 233, 255, 0.78);
+        font-size: 22px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .meta-line {
+        height: 2px;
+        flex: 1;
+        margin: 0 32px;
+        background: linear-gradient(90deg, rgba(75, 214, 255, 0), rgba(75, 214, 255, 0.78), rgba(75, 214, 255, 0));
+        transform-origin: left center;
+      }
+
+      .scene-content {
+        position: relative;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+        padding: 128px 132px 112px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 34px;
+      }
+
+      .label {
+        display: inline-flex;
+        align-items: center;
+        width: max-content;
+        gap: 16px;
+        padding: 13px 22px;
+        border: 2px solid rgba(75, 214, 255, 0.45);
+        border-radius: 999px;
+        background: rgba(9, 27, 48, 0.76);
+        color: #9feaff;
+        font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+        font-size: 22px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        box-shadow: 0 0 34px rgba(75, 214, 255, 0.12);
+      }
+
+      .dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #4bd6ff;
+        box-shadow: 0 0 22px rgba(75, 214, 255, 0.9);
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      .headline {
+        max-width: 1180px;
+        font-size: 116px;
+        line-height: 1.04;
+        font-weight: 900;
+        letter-spacing: -0.045em;
+        color: #eef6ff;
+        text-wrap: balance;
+        text-shadow: 0 20px 80px rgba(0, 0, 0, 0.45);
+      }
+
+      .headline .accent {
+        color: #4bd6ff;
+      }
+
+      .subline {
+        max-width: 1040px;
+        color: #b9cde6;
+        font-size: 38px;
+        line-height: 1.45;
+        font-weight: 350;
+        letter-spacing: -0.01em;
+      }
+
+      .mono {
+        font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Scene 1 */
+      #scene1 .scene-content {
+        padding-left: 142px;
+      }
+
+      .orb-wrap {
+        position: absolute;
+        right: 160px;
+        top: 228px;
+        width: 620px;
+        height: 620px;
+        z-index: 4;
+      }
+
+      .orb-ring {
+        position: absolute;
+        inset: 52px;
+        border-radius: 50%;
+        border: 3px solid rgba(75, 214, 255, 0.52);
+        box-shadow: inset 0 0 80px rgba(75, 214, 255, 0.14), 0 0 120px rgba(75, 214, 255, 0.18);
+      }
+
+      .orb-ring.two {
+        inset: 112px;
+        border-color: rgba(255, 183, 77, 0.42);
+        transform: rotate(38deg) scaleX(1.22);
+      }
+
+      .orb-core {
+        position: absolute;
+        left: 190px;
+        top: 190px;
+        width: 240px;
+        height: 240px;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 38% 34%, rgba(255, 255, 255, 0.95), rgba(159, 234, 255, 0.72) 24%, rgba(75, 214, 255, 0.36) 48%, rgba(12, 42, 72, 0.9) 72%);
+        box-shadow: 0 0 85px rgba(75, 214, 255, 0.62), 0 0 210px rgba(75, 214, 255, 0.22);
+      }
+
+      .node {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #ffb74d;
+        box-shadow: 0 0 28px rgba(255, 183, 77, 0.82);
+      }
+
+      .n1 { left: 98px; top: 148px; }
+      .n2 { right: 118px; top: 92px; background: #4bd6ff; box-shadow: 0 0 28px rgba(75, 214, 255, 0.82); }
+      .n3 { right: 76px; bottom: 168px; }
+      .n4 { left: 154px; bottom: 108px; background: #4bd6ff; box-shadow: 0 0 28px rgba(75, 214, 255, 0.82); }
+
+      .agent-equation {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-top: 20px;
+      }
+
+      .pill {
+        padding: 20px 26px;
+        border-radius: 24px;
+        border: 2px solid rgba(159, 234, 255, 0.26);
+        background: rgba(8, 24, 43, 0.78);
+        color: #d6e9ff;
+        font-size: 30px;
+        font-weight: 650;
+        box-shadow: 0 18px 70px rgba(0, 0, 0, 0.28);
+      }
+
+      .plus {
+        color: #ffb74d;
+        font-size: 36px;
+        font-weight: 900;
+      }
+
+      /* Scene 2 */
+      #scene2 .scene-content {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 76px;
+      }
+
+      .input-stack {
+        width: 710px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+
+      .input-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        min-height: 112px;
+        padding: 28px 32px;
+        border-radius: 30px;
+        border: 2px solid rgba(159, 234, 255, 0.22);
+        background: linear-gradient(135deg, rgba(13, 38, 66, 0.94), rgba(11, 29, 51, 0.74));
+        box-shadow: 0 24px 72px rgba(0, 0, 0, 0.32);
+      }
+
+      .input-card strong {
+        display: block;
+        font-size: 34px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+
+      .input-card span {
+        display: block;
+        margin-top: 6px;
+        color: #8fb0cc;
+        font-size: 23px;
+      }
+
+      .input-icon {
+        width: 76px;
+        height: 76px;
+        border-radius: 24px;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        background: rgba(75, 214, 255, 0.14);
+        border: 2px solid rgba(75, 214, 255, 0.34);
+        color: #4bd6ff;
+        font-size: 32px;
+        font-weight: 900;
+      }
+
+      .context-panel {
+        position: relative;
+        width: 760px;
+        height: 650px;
+        border-radius: 42px;
+        border: 3px solid rgba(75, 214, 255, 0.34);
+        background:
+          radial-gradient(circle at 78% 24%, rgba(255, 183, 77, 0.18), rgba(255, 183, 77, 0) 32%),
+          linear-gradient(160deg, rgba(9, 35, 63, 0.98), rgba(6, 18, 34, 0.92));
+        box-shadow: 0 34px 130px rgba(0, 0, 0, 0.45), inset 0 0 96px rgba(75, 214, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .scan-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 120px;
+        height: 4px;
+        background: #4bd6ff;
+        box-shadow: 0 0 28px rgba(75, 214, 255, 0.92);
+      }
+
+      .context-title {
+        position: absolute;
+        left: 44px;
+        top: 40px;
+        font-size: 31px;
+        color: #9feaff;
+        letter-spacing: 0.08em;
+      }
+
+      .context-list {
+        position: absolute;
+        left: 54px;
+        right: 54px;
+        top: 166px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 26px;
+      }
+
+      .context-chip {
+        min-height: 106px;
+        padding: 24px;
+        border-radius: 24px;
+        border: 2px solid rgba(238, 246, 255, 0.12);
+        background: rgba(238, 246, 255, 0.06);
+        font-size: 26px;
+        line-height: 1.25;
+      }
+
+      .arrow-flow {
+        position: absolute;
+        left: 848px;
+        top: 532px;
+        width: 210px;
+        height: 4px;
+        background: #ffb74d;
+        box-shadow: 0 0 28px rgba(255, 183, 77, 0.58);
+        transform-origin: left center;
+      }
+
+      .arrow-flow::after {
+        content: "";
+        position: absolute;
+        right: -7px;
+        top: -11px;
+        width: 24px;
+        height: 24px;
+        border-top: 4px solid #ffb74d;
+        border-right: 4px solid #ffb74d;
+        transform: rotate(45deg);
+      }
+
+      /* Scene 3 */
+      #scene3 .scene-content {
+        justify-content: flex-start;
+        padding-top: 156px;
+      }
+
+      .plan-board {
+        display: grid;
+        grid-template-columns: 560px 1fr;
+        gap: 62px;
+        align-items: stretch;
+        margin-top: 28px;
+      }
+
+      .goal-card {
+        border-radius: 40px;
+        padding: 48px;
+        min-height: 530px;
+        background:
+          radial-gradient(circle at 80% 20%, rgba(75, 214, 255, 0.20), rgba(75, 214, 255, 0) 35%),
+          rgba(9, 28, 50, 0.88);
+        border: 3px solid rgba(75, 214, 255, 0.31);
+        box-shadow: 0 35px 110px rgba(0, 0, 0, 0.34);
+      }
+
+      .goal-card .kicker {
+        color: #ffb74d;
+        font-size: 24px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .goal-card h2 {
+        margin-top: 24px;
+        font-size: 70px;
+        line-height: 1.08;
+        letter-spacing: -0.04em;
+      }
+
+      .goal-card p {
+        margin-top: 28px;
+        font-size: 30px;
+        color: #afc6dd;
+        line-height: 1.45;
+      }
+
+      .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .step {
+        display: grid;
+        grid-template-columns: 94px 1fr 110px;
+        align-items: center;
+        min-height: 118px;
+        padding: 24px 28px;
+        border-radius: 30px;
+        background: rgba(238, 246, 255, 0.065);
+        border: 2px solid rgba(238, 246, 255, 0.12);
+      }
+
+      .step-num {
+        width: 64px;
+        height: 64px;
+        border-radius: 20px;
+        display: grid;
+        place-items: center;
+        color: #07111f;
+        background: #4bd6ff;
+        font-size: 27px;
+        font-weight: 900;
+      }
+
+      .step-text strong {
+        display: block;
+        font-size: 32px;
+        letter-spacing: -0.02em;
+      }
+
+      .step-text span {
+        display: block;
+        margin-top: 6px;
+        color: #91abc7;
+        font-size: 22px;
+      }
+
+      .confidence {
+        height: 12px;
+        border-radius: 99px;
+        background: rgba(255, 183, 77, 0.18);
+        overflow: hidden;
+      }
+
+      .confidence i {
+        display: block;
+        height: 100%;
+        width: 76%;
+        border-radius: inherit;
+        background: #ffb74d;
+        box-shadow: 0 0 22px rgba(255, 183, 77, 0.72);
+        transform-origin: left center;
+      }
+
+      .thinking-orbit {
+        position: absolute;
+        right: 92px;
+        bottom: 86px;
+        width: 360px;
+        height: 360px;
+        border-radius: 50%;
+        border: 2px dashed rgba(75, 214, 255, 0.28);
+      }
+
+      .thinking-orbit::before,
+      .thinking-orbit::after {
+        content: "";
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #ffb74d;
+        box-shadow: 0 0 28px rgba(255, 183, 77, 0.78);
+      }
+
+      .thinking-orbit::before { left: 42px; top: 54px; }
+      .thinking-orbit::after { right: 48px; bottom: 58px; background: #4bd6ff; box-shadow: 0 0 28px rgba(75, 214, 255, 0.78); }
+
+      /* Scene 4 */
+      #scene4 .scene-content {
+        justify-content: center;
+        padding-top: 150px;
+      }
+
+      .tool-stage {
+        position: relative;
+        height: 610px;
+        margin-top: 20px;
+      }
+
+      .terminal {
+        position: absolute;
+        left: 0;
+        top: 38px;
+        width: 780px;
+        height: 492px;
+        border-radius: 34px;
+        overflow: hidden;
+        background: #09192d;
+        border: 3px solid rgba(159, 234, 255, 0.22);
+        box-shadow: 0 34px 120px rgba(0, 0, 0, 0.45);
+      }
+
+      .terminal-bar {
+        height: 66px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 26px;
+        background: rgba(238, 246, 255, 0.07);
+      }
+
+      .win-dot {
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        background: #ff6b6b;
+      }
+      .win-dot:nth-child(2) { background: #ffb74d; }
+      .win-dot:nth-child(3) { background: #4bd6ff; }
+
+      .code-lines {
+        padding: 34px 42px;
+        font-size: 26px;
+        line-height: 1.82;
+        color: #cfe6ff;
+      }
+
+      .code-lines .cmd { color: #4bd6ff; }
+      .code-lines .ok { color: #ffb74d; }
+
+      .tool-cards {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 840px;
+        height: 610px;
+      }
+
+      .tool-card {
+        position: absolute;
+        width: 330px;
+        min-height: 154px;
+        padding: 28px 30px;
+        border-radius: 32px;
+        border: 2px solid rgba(238, 246, 255, 0.14);
+        background: rgba(9, 32, 58, 0.88);
+        box-shadow: 0 26px 86px rgba(0, 0, 0, 0.35);
+      }
+
+      .tool-card strong {
+        display: block;
+        font-size: 34px;
+      }
+
+      .tool-card span {
+        display: block;
+        margin-top: 10px;
+        color: #99b8d4;
+        font-size: 23px;
+      }
+
+      .tc1 { left: 64px; top: 24px; }
+      .tc2 { right: 70px; top: 134px; }
+      .tc3 { left: 2px; bottom: 72px; }
+      .tc4 { right: 34px; bottom: 4px; }
+
+      .tool-hub {
+        position: absolute;
+        left: 348px;
+        top: 232px;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #4bd6ff;
+        color: #07111f;
+        font-size: 34px;
+        font-weight: 900;
+        box-shadow: 0 0 78px rgba(75, 214, 255, 0.58);
+      }
+
+      .connector {
+        position: absolute;
+        height: 3px;
+        background: rgba(255, 183, 77, 0.84);
+        box-shadow: 0 0 22px rgba(255, 183, 77, 0.55);
+        transform-origin: left center;
+      }
+
+      .c1 { left: 282px; top: 184px; width: 168px; transform: rotate(24deg); }
+      .c2 { left: 478px; top: 258px; width: 174px; transform: rotate(-18deg); }
+      .c3 { left: 268px; top: 390px; width: 172px; transform: rotate(-26deg); }
+      .c4 { left: 492px; top: 406px; width: 168px; transform: rotate(28deg); }
+
+      /* Scene 5 */
+      #scene5 .scene-content {
+        align-items: center;
+        text-align: center;
+        justify-content: center;
+        padding: 126px 160px 120px;
+      }
+
+      .loop-diagram {
+        position: relative;
+        width: 880px;
+        height: 390px;
+        margin-top: 18px;
+      }
+
+      .loop-node {
+        position: absolute;
+        width: 218px;
+        height: 218px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+        text-align: center;
+        font-size: 30px;
+        font-weight: 800;
+        line-height: 1.22;
+        background: rgba(9, 32, 58, 0.92);
+        border: 3px solid rgba(75, 214, 255, 0.38);
+        box-shadow: 0 30px 100px rgba(0, 0, 0, 0.38), inset 0 0 44px rgba(75, 214, 255, 0.09);
+      }
+
+      .ln1 { left: 40px; top: 86px; }
+      .ln2 { left: 331px; top: 0; border-color: rgba(255, 183, 77, 0.54); }
+      .ln3 { right: 40px; top: 86px; }
+      .ln4 { left: 331px; bottom: 0; background: rgba(255, 183, 77, 0.16); border-color: rgba(255, 183, 77, 0.64); }
+
+      .loop-path {
+        position: absolute;
+        inset: 31px 150px;
+        border-radius: 50%;
+        border: 4px solid rgba(75, 214, 255, 0.28);
+        border-left-color: rgba(255, 183, 77, 0.62);
+        border-bottom-color: rgba(255, 183, 77, 0.62);
+      }
+
+      .final-formula {
+        margin-top: 26px;
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .formula-piece {
+        padding: 19px 24px;
+        border-radius: 22px;
+        border: 2px solid rgba(238, 246, 255, 0.16);
+        background: rgba(238, 246, 255, 0.07);
+        font-size: 28px;
+        font-weight: 750;
+      }
+
+      .final-title {
+        max-width: 1500px;
+        font-size: 104px;
+        line-height: 1.02;
+        letter-spacing: -0.05em;
+        font-weight: 900;
+      }
+
+      .final-title .accent {
+        color: #ffb74d;
+      }
+
+      .end-fade {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        background: #07111f;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .browser-preview-controls {
+        position: fixed;
+        left: 50%;
+        bottom: 28px;
+        z-index: 9999;
+        width: min(760px, calc(100vw - 48px));
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        transform: translateX(-50%);
+        border: 1px solid rgba(159, 234, 255, 0.28);
+        border-radius: 999px;
+        background: rgba(5, 14, 26, 0.82);
+        color: #eef6ff;
+        font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+        font-size: 16px;
+        box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(14px);
+      }
+
+      .browser-preview-controls button {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 18px;
+        background: #4bd6ff;
+        color: #07111f;
+        font: inherit;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .browser-preview-controls input {
+        flex: 1;
+        accent-color: #4bd6ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="agent-intro"
+      data-width="1920"
+      data-height="1080"
+      data-start="0"
+      data-duration="20"
+    >
+      <div id="scene1" class="scene">
+        <div id="scene1-inner" class="scene-inner">
+          <div class="bg-grid" data-layout-ignore></div>
+          <div class="grain" data-layout-ignore></div>
+          <div id="s1-glow-a" class="glow glow-cyan" data-layout-ignore></div>
+          <div id="s1-glow-b" class="glow glow-gold" data-layout-ignore></div>
+          <div id="s1-ghost" class="ghost-word" style="right: -70px; bottom: 60px">AGENT</div>
+          <div class="top-meta"><span>AI EXECUTION UNIT</span><i class="meta-line"></i><span>00:00 / 00:20</span></div>
+          <div class="scene-content">
+            <div id="s1-label" class="label"><i class="dot"></i><span>定义</span></div>
+            <h1 id="s1-title" class="headline">什么是 <span class="accent">Agent</span>？</h1>
+            <p id="s1-sub" class="subline">它不是只会回答问题的聊天框，而是能围绕目标持续感知、思考并行动的 AI 执行单元。</p>
+            <div class="agent-equation">
+              <div id="s1-pill-a" class="pill">目标</div><span class="plus">+</span>
+              <div id="s1-pill-b" class="pill">工具</div><span class="plus">+</span>
+              <div id="s1-pill-c" class="pill">反馈循环</div>
+            </div>
+          </div>
+          <div id="s1-orb" class="orb-wrap">
+            <div id="s1-ring-a" class="orb-ring"></div>
+            <div id="s1-ring-b" class="orb-ring two"></div>
+            <div id="s1-core" class="orb-core"></div>
+            <span id="s1-node-1" class="node n1"></span>
+            <span id="s1-node-2" class="node n2"></span>
+            <span id="s1-node-3" class="node n3"></span>
+            <span id="s1-node-4" class="node n4"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="scene2" class="scene">
+        <div id="scene2-inner" class="scene-inner">
+          <div class="bg-grid" data-layout-ignore></div>
+          <div class="grain" data-layout-ignore></div>
+          <div id="s2-glow-a" class="glow glow-cyan" data-layout-ignore></div>
+          <div id="s2-glow-b" class="glow glow-gold" data-layout-ignore></div>
+          <div id="s2-ghost" class="ghost-word" style="left: 60px; bottom: 36px">SENSE</div>
+          <div class="top-meta"><span>01 / INPUT</span><i class="meta-line"></i><span>感知上下文</span></div>
+          <div class="scene-content">
+            <div class="input-stack">
+              <div id="s2-label" class="label"><i class="dot"></i><span>第一步：感知</span></div>
+              <h2 id="s2-title" class="headline">Agent 先读懂 <span class="accent">环境</span></h2>
+              <p id="s2-sub" class="subline">用户指令、文件、历史记录、工具返回值，都会被整理成可行动的上下文。</p>
+              <div id="s2-card-1" class="input-card"><div><strong>用户目标</strong><span>你到底想完成什么</span></div><div class="input-icon">G</div></div>
+              <div id="s2-card-2" class="input-card"><div><strong>上下文资料</strong><span>文件、网页、数据库、对话历史</span></div><div class="input-icon">C</div></div>
+            </div>
+            <div id="s2-context" class="context-panel">
+              <div class="context-title mono">CONTEXT BUFFER</div>
+              <div id="s2-scan" class="scan-line"></div>
+              <div class="context-list">
+                <div id="s2-chip-1" class="context-chip">任务边界</div>
+                <div id="s2-chip-2" class="context-chip">可用工具</div>
+                <div id="s2-chip-3" class="context-chip">约束条件</div>
+                <div id="s2-chip-4" class="context-chip">成功标准</div>
+              </div>
+            </div>
+            <div id="s2-arrow" class="arrow-flow"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="scene3" class="scene">
+        <div id="scene3-inner" class="scene-inner">
+          <div class="bg-grid" data-layout-ignore></div>
+          <div class="grain" data-layout-ignore></div>
+          <div id="s3-glow-a" class="glow glow-cyan" data-layout-ignore></div>
+          <div id="s3-glow-b" class="glow glow-gold" data-layout-ignore></div>
+          <div id="s3-ghost" class="ghost-word" style="right: -130px; top: 126px">PLAN</div>
+          <div class="top-meta"><span>02 / REASON</span><i class="meta-line"></i><span>拆解任务</span></div>
+          <div class="scene-content">
+            <div id="s3-label" class="label"><i class="dot"></i><span>第二步：规划</span></div>
+            <div class="plan-board">
+              <div id="s3-goal" class="goal-card">
+                <div class="kicker mono">goal state</div>
+                <h2>把大目标拆成小步骤</h2>
+                <p>Agent 会判断先做什么、依赖什么、失败时怎么换一条路径。</p>
+              </div>
+              <div class="steps">
+                <div id="s3-step-1" class="step"><div class="step-num mono">01</div><div class="step-text"><strong>理解目标</strong><span>抽取意图与验收标准</span></div><div class="confidence"><i></i></div></div>
+                <div id="s3-step-2" class="step"><div class="step-num mono">02</div><div class="step-text"><strong>选择路径</strong><span>决定调用哪些工具</span></div><div class="confidence"><i style="width: 64%"></i></div></div>
+                <div id="s3-step-3" class="step"><div class="step-num mono">03</div><div class="step-text"><strong>检查风险</strong><span>发现缺口并补充信息</span></div><div class="confidence"><i style="width: 82%"></i></div></div>
+                <div id="s3-step-4" class="step"><div class="step-num mono">04</div><div class="step-text"><strong>形成计划</strong><span>输出下一步动作</span></div><div class="confidence"><i style="width: 91%"></i></div></div>
+              </div>
+            </div>
+          </div>
+          <div id="s3-orbit" class="thinking-orbit" data-layout-ignore></div>
+        </div>
+      </div>
+
+      <div id="scene4" class="scene">
+        <div id="scene4-inner" class="scene-inner">
+          <div class="bg-grid" data-layout-ignore></div>
+          <div class="grain" data-layout-ignore></div>
+          <div id="s4-glow-a" class="glow glow-cyan" data-layout-ignore></div>
+          <div id="s4-glow-b" class="glow glow-gold" data-layout-ignore></div>
+          <div id="s4-ghost" class="ghost-word" style="left: -80px; top: 92px">ACT</div>
+          <div class="top-meta"><span>03 / TOOLS</span><i class="meta-line"></i><span>调用外部能力</span></div>
+          <div class="scene-content">
+            <div id="s4-label" class="label"><i class="dot"></i><span>第三步：行动</span></div>
+            <h2 id="s4-title" class="headline">然后，它去 <span class="accent">执行</span></h2>
+            <p id="s4-sub" class="subline">Agent 可以搜索、写代码、读文件、调用 API；不只是想答案，而是推进任务。</p>
+            <div class="tool-stage">
+              <div id="s4-terminal" class="terminal">
+                <div class="terminal-bar"><i class="win-dot"></i><i class="win-dot"></i><i class="win-dot"></i></div>
+                <div class="code-lines mono">
+                  <div><span class="cmd">agent.plan</span>(目标)</div>
+                  <div><span class="cmd">tool.search</span>(资料)</div>
+                  <div><span class="cmd">tool.write</span>(代码)</div>
+                  <div><span class="ok">observe</span> → adjust → retry</div>
+                </div>
+              </div>
+              <div class="tool-cards">
+                <div id="s4-hub" class="tool-hub">AI</div>
+                <div id="s4-conn-1" class="connector c1"></div>
+                <div id="s4-conn-2" class="connector c2"></div>
+                <div id="s4-conn-3" class="connector c3"></div>
+                <div id="s4-conn-4" class="connector c4"></div>
+                <div id="s4-tool-1" class="tool-card tc1"><strong>Search</strong><span>寻找事实和来源</span></div>
+                <div id="s4-tool-2" class="tool-card tc2"><strong>Code</strong><span>生成并修改工程</span></div>
+                <div id="s4-tool-3" class="tool-card tc3"><strong>Browser</strong><span>观察页面状态</span></div>
+                <div id="s4-tool-4" class="tool-card tc4"><strong>API</strong><span>连接真实系统</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="scene5" class="scene">
+        <div id="scene5-inner" class="scene-inner">
+          <div class="bg-grid" data-layout-ignore></div>
+          <div class="grain" data-layout-ignore></div>
+          <div id="s5-glow-a" class="glow glow-cyan" data-layout-ignore></div>
+          <div id="s5-glow-b" class="glow glow-gold" data-layout-ignore></div>
+          <div id="s5-ghost" class="ghost-word" style="left: 120px; bottom: 36px">LOOP</div>
+          <div class="top-meta"><span>04 / FEEDBACK</span><i class="meta-line"></i><span>循环改进</span></div>
+          <div class="scene-content">
+            <div id="s5-label" class="label"><i class="dot"></i><span>关键：反馈循环</span></div>
+            <h2 id="s5-title" class="final-title">Agent = 能把目标推进到结果的 <span class="accent">闭环系统</span></h2>
+            <p id="s5-sub" class="subline">它观察结果、修正计划、再次行动，直到任务完成或需要人类决策。</p>
+            <div id="s5-loop" class="loop-diagram">
+              <div id="s5-path" class="loop-path"></div>
+              <div id="s5-node-1" class="loop-node ln1">感知</div>
+              <div id="s5-node-2" class="loop-node ln2">推理</div>
+              <div id="s5-node-3" class="loop-node ln3">行动</div>
+              <div id="s5-node-4" class="loop-node ln4">反馈</div>
+            </div>
+            <div class="final-formula">
+              <div id="s5-f1" class="formula-piece">LLM</div><span class="plus">+</span>
+              <div id="s5-f2" class="formula-piece">Tools</div><span class="plus">+</span>
+              <div id="s5-f3" class="formula-piece">Memory</div><span class="plus">+</span>
+              <div id="s5-f4" class="formula-piece">Goal Loop</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="end-fade" class="end-fade"></div>
+      <audio
+        id="narration-audio"
+        data-start="0"
+        data-duration="20"
+        data-track-index="1"
+        data-volume="1"
+        src="agent-intro-narration.mp3"
+        preload="auto"
+      ></audio>
+      <div id="browser-preview-controls" class="browser-preview-controls" aria-label="Browser preview playback controls">
+        <button id="browser-preview-play" type="button">播放</button>
+        <span id="browser-preview-time">00.0 / 20.0</span>
+        <input id="browser-preview-scrub" type="range" min="0" max="20" step="0.01" value="0" aria-label="timeline" />
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      function fromTo(selector, fromVars, toVars, at) {
+        return tl.fromTo(selector, fromVars, Object.assign({ immediateRender: false }, toVars), at);
+      }
+
+      function drawIn(selector, at, duration) {
+        fromTo(selector, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration, ease: "power3.out" }, at);
+      }
+
+      function blurCrossfade(outScene, inScene, at) {
+        tl.set(inScene, { opacity: 1 }, at);
+        tl.fromTo(inScene + " .scene-inner", { opacity: 0, y: 72, filter: "blur(18px)", scale: 1.02 }, { opacity: 1, y: 0, filter: "blur(0px)", scale: 1, duration: 0.58, ease: "power2.out", immediateRender: false }, at);
+        tl.to(outScene + " .scene-inner", { opacity: 0, y: -64, filter: "blur(16px)", scale: 0.985, duration: 0.46, ease: "power2.in" }, at);
+        tl.set(outScene, { opacity: 0 }, at + 0.58);
+      }
+
+      function pushSlide(outScene, inScene, at) {
+        tl.set(inScene, { opacity: 1 }, at);
+        tl.fromTo(inScene + " .scene-inner", { x: 360, filter: "blur(12px)", opacity: 0.55 }, { x: 0, filter: "blur(0px)", opacity: 1, duration: 0.50, ease: "power3.out", immediateRender: false }, at);
+        tl.to(outScene + " .scene-inner", { x: -310, filter: "blur(10px)", opacity: 0, duration: 0.42, ease: "power3.in" }, at);
+        tl.set(outScene, { opacity: 0 }, at + 0.52);
+      }
+
+      function zoomThrough(outScene, inScene, at) {
+        tl.set(inScene, { opacity: 1 }, at);
+        tl.fromTo(inScene + " .scene-inner", { scale: 0.76, filter: "blur(20px)", opacity: 0.2 }, { scale: 1, filter: "blur(0px)", opacity: 1, duration: 0.62, ease: "expo.out", immediateRender: false }, at);
+        tl.to(outScene + " .scene-inner", { scale: 1.22, filter: "blur(18px)", opacity: 0, duration: 0.34, ease: "power3.in" }, at);
+        tl.set(outScene, { opacity: 0 }, at + 0.64);
+      }
+
+      // Scene 1: definition, 0s–4s
+      fromTo("#s1-label", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "back.out(1.6)" }, 0.18);
+      fromTo("#s1-title", { x: -86, opacity: 0, letterSpacing: "-0.10em" }, { x: 0, opacity: 1, letterSpacing: "-0.045em", duration: 0.70, ease: "expo.out" }, 0.34);
+      fromTo("#s1-sub", { y: 42, opacity: 0 }, { y: 0, opacity: 1, duration: 0.62, ease: "power2.out" }, 0.78);
+      fromTo("#s1-pill-a", { scale: 0.72, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.40, ease: "back.out(1.9)" }, 1.18);
+      fromTo("#s1-pill-b", { y: 44, opacity: 0 }, { y: 0, opacity: 1, duration: 0.42, ease: "power3.out" }, 1.32);
+      fromTo("#s1-pill-c", { x: 56, opacity: 0 }, { x: 0, opacity: 1, duration: 0.50, ease: "circ.out" }, 1.48);
+      fromTo("#s1-orb", { scale: 0.76, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.82, ease: "elastic.out(1, 0.72)" }, 0.62);
+      fromTo("#s1-node-1, #s1-node-2, #s1-node-3, #s1-node-4", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.34, stagger: 0.07, ease: "back.out(2.4)" }, 1.06);
+      drawIn("#scene1 .meta-line", 0.28, 0.66);
+      tl.to("#s1-ring-a", { rotation: 26, duration: 3.1, ease: "sine.inOut" }, 0.72);
+      tl.to("#s1-ring-b", { rotation: -24, duration: 3.0, ease: "sine.inOut" }, 0.76);
+      tl.to("#s1-core", { scale: 1.08, duration: 1.15, yoyo: true, repeat: 2, ease: "sine.inOut" }, 1.16);
+      tl.to("#s1-glow-a", { x: 48, y: 36, scale: 1.12, duration: 3.2, ease: "sine.inOut" }, 0.5);
+      tl.to("#s1-glow-b", { x: -44, y: -24, scale: 1.08, duration: 3.0, ease: "sine.inOut" }, 0.66);
+      tl.to("#s1-ghost", { x: -36, duration: 3.2, ease: "sine.inOut" }, 0.4);
+
+      // Transitions and Scene 2: sensing, 4s–8s
+      blurCrossfade("#scene1", "#scene2", 3.58);
+      fromTo("#s2-label", { x: -46, opacity: 0 }, { x: 0, opacity: 1, duration: 0.42, ease: "power3.out" }, 4.08);
+      fromTo("#s2-title", { y: 62, opacity: 0 }, { y: 0, opacity: 1, duration: 0.58, ease: "expo.out" }, 4.25);
+      fromTo("#s2-sub", { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power2.out" }, 4.56);
+      fromTo("#s2-card-1", { x: -92, opacity: 0, scale: 0.96 }, { x: 0, opacity: 1, scale: 1, duration: 0.54, ease: "circ.out" }, 4.88);
+      fromTo("#s2-card-2", { x: -62, opacity: 0, scale: 0.96 }, { x: 0, opacity: 1, scale: 1, duration: 0.50, ease: "power3.out" }, 5.08);
+      fromTo("#s2-context", { x: 92, opacity: 0, rotationY: -8 }, { x: 0, opacity: 1, rotationY: 0, duration: 0.68, ease: "back.out(1.35)" }, 4.62);
+      fromTo("#s2-chip-1, #s2-chip-2, #s2-chip-3, #s2-chip-4", { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 0.38, stagger: 0.08, ease: "power2.out" }, 5.18);
+      drawIn("#s2-arrow", 5.38, 0.42);
+      drawIn("#scene2 .meta-line", 4.08, 0.55);
+      tl.to("#s2-scan", { y: 348, duration: 1.34, yoyo: true, repeat: 1, ease: "sine.inOut" }, 5.46);
+      tl.to("#s2-glow-a", { x: 68, y: -20, scale: 1.10, duration: 3.0, ease: "sine.inOut" }, 4.12);
+      tl.to("#s2-glow-b", { x: -54, y: 28, scale: 1.12, duration: 3.1, ease: "sine.inOut" }, 4.26);
+      tl.to("#s2-ghost", { x: 42, duration: 3.0, ease: "sine.inOut" }, 4.22);
+
+      // Transition and Scene 3: planning, 8s–12s
+      pushSlide("#scene2", "#scene3", 7.58);
+      fromTo("#s3-label", { y: -32, opacity: 0 }, { y: 0, opacity: 1, duration: 0.40, ease: "back.out(1.7)" }, 8.06);
+      fromTo("#s3-goal", { x: -86, opacity: 0, scale: 0.96 }, { x: 0, opacity: 1, scale: 1, duration: 0.62, ease: "expo.out" }, 8.30);
+      fromTo("#s3-step-1", { x: 108, opacity: 0 }, { x: 0, opacity: 1, duration: 0.48, ease: "power3.out" }, 8.54);
+      fromTo("#s3-step-2", { x: 126, opacity: 0 }, { x: 0, opacity: 1, duration: 0.44, ease: "circ.out" }, 8.70);
+      fromTo("#s3-step-3", { x: 146, opacity: 0 }, { x: 0, opacity: 1, duration: 0.44, ease: "power2.out" }, 8.86);
+      fromTo("#s3-step-4", { x: 166, opacity: 0 }, { x: 0, opacity: 1, duration: 0.44, ease: "back.out(1.3)" }, 9.02);
+      fromTo("#s3-step-1 .confidence i, #s3-step-2 .confidence i, #s3-step-3 .confidence i, #s3-step-4 .confidence i", { scaleX: 0 }, { scaleX: 1, duration: 0.56, stagger: 0.08, ease: "power2.out" }, 9.34);
+      fromTo("#s3-orbit", { scale: 0.64, opacity: 0, rotation: -18 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.72, ease: "elastic.out(1, 0.8)" }, 8.96);
+      drawIn("#scene3 .meta-line", 8.08, 0.55);
+      tl.to("#s3-orbit", { rotation: 44, duration: 2.7, ease: "sine.inOut" }, 9.22);
+      tl.to("#s3-glow-a", { x: -38, y: 38, scale: 1.08, duration: 3.1, ease: "sine.inOut" }, 8.12);
+      tl.to("#s3-glow-b", { x: 44, y: -34, scale: 1.10, duration: 3.0, ease: "sine.inOut" }, 8.26);
+      tl.to("#s3-ghost", { y: -32, duration: 3.2, ease: "sine.inOut" }, 8.2);
+
+      // Transition and Scene 4: tool use, 12s–16s
+      zoomThrough("#scene3", "#scene4", 11.58);
+      fromTo("#s4-label", { scale: 0.78, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.38, ease: "back.out(1.9)" }, 12.08);
+      fromTo("#s4-title", { x: -70, opacity: 0, letterSpacing: "-0.09em" }, { x: 0, opacity: 1, letterSpacing: "-0.045em", duration: 0.60, ease: "expo.out" }, 12.24);
+      fromTo("#s4-sub", { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: 0.44, ease: "power2.out" }, 12.56);
+      fromTo("#s4-terminal", { y: 86, opacity: 0, rotationX: -8 }, { y: 0, opacity: 1, rotationX: 0, duration: 0.66, ease: "circ.out" }, 12.78);
+      fromTo("#s4-hub", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.48, ease: "elastic.out(1, 0.62)" }, 13.08);
+      fromTo("#s4-conn-1, #s4-conn-2, #s4-conn-3, #s4-conn-4", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.35, stagger: 0.06, ease: "power3.out" }, 13.30);
+      fromTo("#s4-tool-1", { y: -70, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, duration: 0.44, ease: "back.out(1.5)" }, 13.42);
+      fromTo("#s4-tool-2", { x: 86, opacity: 0, scale: 0.92 }, { x: 0, opacity: 1, scale: 1, duration: 0.42, ease: "power3.out" }, 13.54);
+      fromTo("#s4-tool-3", { x: -86, opacity: 0, scale: 0.92 }, { x: 0, opacity: 1, scale: 1, duration: 0.42, ease: "circ.out" }, 13.66);
+      fromTo("#s4-tool-4", { y: 78, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, duration: 0.44, ease: "back.out(1.4)" }, 13.78);
+      drawIn("#scene4 .meta-line", 12.08, 0.55);
+      tl.to("#s4-hub", { boxShadow: "0 0 110px rgba(75,214,255,0.82)", duration: 0.72, yoyo: true, repeat: 2, ease: "sine.inOut" }, 13.54);
+      tl.to("#s4-glow-a", { x: 54, y: 26, scale: 1.08, duration: 3.0, ease: "sine.inOut" }, 12.1);
+      tl.to("#s4-glow-b", { x: -68, y: -30, scale: 1.14, duration: 3.1, ease: "sine.inOut" }, 12.26);
+      tl.to("#s4-ghost", { x: 54, duration: 3.0, ease: "sine.inOut" }, 12.22);
+
+      // Transition and Scene 5: feedback loop, 16s–20s
+      blurCrossfade("#scene4", "#scene5", 15.58);
+      fromTo("#s5-label", { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: 0.42, ease: "back.out(1.7)" }, 16.08);
+      fromTo("#s5-title", { scale: 0.92, opacity: 0, letterSpacing: "-0.10em" }, { scale: 1, opacity: 1, letterSpacing: "-0.05em", duration: 0.70, ease: "expo.out" }, 16.28);
+      fromTo("#s5-sub", { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power2.out" }, 16.76);
+      fromTo("#s5-loop", { scale: 0.82, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.70, ease: "circ.out" }, 17.10);
+      fromTo("#s5-node-1", { x: -70, opacity: 0 }, { x: 0, opacity: 1, duration: 0.38, ease: "power3.out" }, 17.30);
+      fromTo("#s5-node-2", { y: -70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.38, ease: "back.out(1.5)" }, 17.42);
+      fromTo("#s5-node-3", { x: 70, opacity: 0 }, { x: 0, opacity: 1, duration: 0.38, ease: "power2.out" }, 17.54);
+      fromTo("#s5-node-4", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.38, ease: "circ.out" }, 17.66);
+      fromTo("#s5-f1, #s5-f2, #s5-f3, #s5-f4", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.34, stagger: 0.08, ease: "power3.out" }, 18.12);
+      drawIn("#scene5 .meta-line", 16.08, 0.55);
+      tl.to("#s5-path", { rotation: 18, duration: 2.05, ease: "sine.inOut" }, 17.24);
+      tl.to("#s5-glow-a", { x: 46, y: 22, scale: 1.10, duration: 3.0, ease: "sine.inOut" }, 16.12);
+      tl.to("#s5-glow-b", { x: -42, y: -28, scale: 1.10, duration: 3.0, ease: "sine.inOut" }, 16.22);
+      tl.to("#s5-ghost", { x: -42, duration: 3.0, ease: "sine.inOut" }, 16.20);
+      tl.to("#scene5-inner", { scale: 0.985, filter: "blur(4px)", opacity: 0.72, duration: 0.48, ease: "power2.in" }, 19.45);
+      tl.to("#end-fade", { opacity: 1, duration: 0.48, ease: "power2.inOut" }, 19.52);
+
+      window.__timelines["agent-intro"] = tl;
+
+      function setupBrowserPreviewPlayback() {
+        const controls = document.getElementById("browser-preview-controls");
+        // Browser-only preview: when !window.__hyperframes, this shim drives the paused GSAP timeline.
+        if (window.__hyperframes) {
+          controls.style.display = "none";
+          return;
+        }
+
+        const playButton = document.getElementById("browser-preview-play");
+        const scrub = document.getElementById("browser-preview-scrub");
+        const timeLabel = document.getElementById("browser-preview-time");
+        const narrationAudio = document.getElementById("narration-audio");
+        const duration = 20;
+        let playing = false;
+        let startedAt = 0;
+        let current = 0;
+        let raf = 0;
+
+        function format(seconds) {
+          return String(seconds.toFixed(1)).padStart(4, "0");
+        }
+
+        function seek(seconds) {
+          current = Math.max(0, Math.min(duration, seconds));
+          tl.seek(current, false);
+          if (narrationAudio && Math.abs(narrationAudio.currentTime - current) > 0.18) {
+            narrationAudio.currentTime = current;
+          }
+          scrub.value = current.toFixed(2);
+          timeLabel.textContent = `${format(current)} / 20.0`;
+        }
+
+        function tick(now) {
+          if (!playing) return;
+          seek((now - startedAt) / 1000);
+          if (current >= duration) {
+            playing = false;
+            playButton.textContent = "重播";
+            return;
+          }
+          raf = requestAnimationFrame(tick);
+        }
+
+        playButton.addEventListener("click", () => {
+          if (playing) {
+            playing = false;
+            cancelAnimationFrame(raf);
+            if (narrationAudio) narrationAudio.pause();
+            playButton.textContent = "播放";
+            return;
+          }
+          if (current >= duration) seek(0);
+          playing = true;
+          if (narrationAudio) {
+            narrationAudio.currentTime = current;
+            narrationAudio.play();
+          }
+          startedAt = performance.now() - current * 1000;
+          playButton.textContent = "暂停";
+          raf = requestAnimationFrame(tick);
+        });
+
+        scrub.addEventListener("input", () => {
+          if (playing) {
+            startedAt = performance.now() - Number(scrub.value) * 1000;
+          }
+          seek(Number(scrub.value));
+          if (narrationAudio && playing) narrationAudio.play();
+        });
+
+        seek(0);
+      }
+
+      setupBrowserPreviewPlayback();
+    </script>
+  </body>
+</html>
